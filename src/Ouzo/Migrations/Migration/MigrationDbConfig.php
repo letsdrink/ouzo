@@ -12,6 +12,8 @@ use Symfony\Component\Console\Input\InputInterface;
 
 class MigrationDbConfig
 {
+    private const string MASKED_PASSWORD = '********';
+
     private $dbConfig = [];
 
     public function __construct(InputInterface $input)
@@ -47,7 +49,11 @@ class MigrationDbConfig
     #[Override]
     public function __toString(): string
     {
-        return Objects::toString($this->dbConfig);
+        $printable = $this->dbConfig;
+        if (!empty($printable['pass'])) {
+            $printable['pass'] = self::MASKED_PASSWORD;
+        }
+        return Objects::toString($printable);
     }
 
     public function toArray(): array
