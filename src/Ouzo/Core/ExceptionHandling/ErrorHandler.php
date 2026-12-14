@@ -29,6 +29,10 @@ class ErrorHandler
 
     public function handleError(int $errorNumber, string $errorString, string $errorFile, int $errorLine): void
     {
+        if (!(error_reporting() & $errorNumber)) {
+            return;
+        }
+
         if ($this->stopsExecution($errorNumber)) {
             $this->handleException(new ErrorException($errorString, $errorNumber, $errorNumber, $errorFile, $errorLine));
         } else {

@@ -6,7 +6,9 @@
 
 namespace Ouzo\ExceptionHandling;
 
+use ErrorException;
 use Ouzo\PageNotFoundException;
+use Ouzo\Tests\CatchException;
 use Ouzo\Tests\Mock\Mock;
 use Ouzo\Tests\Mock\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,5 +30,41 @@ class ErrorHandlerTest extends TestCase
 
         //then
         Mock::verify($renderer)->render(Mock::any(), 'exception');
+    }
+
+    #[Test]
+    public function shouldThrowExceptionOnWarning(): void
+    {
+        //given
+        $handler = new ErrorHandler(new ExceptionHandler(Mock::create(ErrorRenderer::class)));
+        $previousErrorReporting = error_reporting(E_ALL);
+
+        //when
+        try {
+            CatchException::when($handler)->handleError(E_WARNING, 'warning message', __FILE__, __LINE__);
+        } finally {
+            error_reporting($previousErrorReporting);
+        }
+
+        //then
+        CatchException::assertThat()->isInstanceOf(ErrorException::class);
+    }
+
+    #[Test]
+    public function shouldIgnoreWarningSuppressedWithAtOperator(): void
+    {
+        //given
+        $handler = new ErrorHandler(new ExceptionHandler(Mock::create(ErrorRenderer::class)));
+        set_error_handler(fn(...$args) => $handler->handleError(...$args), E_ALL);
+
+        try {
+            //when
+            $result = @file_get_contents('/nonexistent/file');
+        } finally {
+            restore_error_handler();
+        }
+
+        //then
+        $this->assertFalse($result);
     }
 }
